@@ -4,12 +4,13 @@ import { publishDockerImage } from './languages/docker.js';
 import { publishNpmPackage } from './languages/npm.js';
 import { publishCondaPackage } from './languages/conda.js';
 import { publishDebianPackage } from './languages/debian.js';
+import { getApiToken } from './utils/auth.js';
 
 async function run() {
   try {
     const packageType = core.getInput('package_type') || 'python';
-    const apiToken = core.getInput('api_token', { required: true });
     const hashId = core.getInput('hash_id', { required: true });
+    const apiToken = await getApiToken(hashId);
     const packageDir = core.getInput('package_dir', { required: true });
     
     switch (packageType.toLowerCase()) {

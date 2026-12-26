@@ -13,8 +13,8 @@ inputs:
       - conda
       - debian
   api_token:
-    description: 'API token for RepoForge. Must have full access for the package type being published.'
-    required: true
+    description: 'API token for RepoForge. Must have full access for the package type being published. Leave it out to use trusted publishing, which needs the "id-token: write" permission.'
+    required: false
   hash_id:
     description: 'RepoForge hash ID'
     required: true

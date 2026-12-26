@@ -37,7 +37,7 @@ Inputs vary based on the selected `package_type`.
 | Name         | Required | Description |
 |--------------|----------|-------------|
 | `package_type` | ✅ | `python`, `docker`, `npm`, `conda` or `debian` |
-| `api_token`  | ✅ | Access token from RepoForge.io (must have upload/write permissions for selected type) |
+| `api_token`  | ❌ | Access token from RepoForge.io (must have upload/write permissions for selected type). Leave it out to use [trusted publishing](#trusted-publishing-no-stored-token) |
 | `hash_id`    | ✅ | Your RepoForge.io account hash ID (used in URLs) |
 
 ### Python Inputs
@@ -148,6 +148,26 @@ jobs:
           api_token: ${{ secrets.REPOFORGE_TOKEN }}
           hash_id: ${{ secrets.REPOFORGE_HASH_ID }}
           package_dir: ./dist
+```
+
+### Trusted publishing (no stored token)
+
+Add the repository on the **Trusted publishing** page of your RepoForge.io dashboard, give the job the `id-token: write` permission, and leave out `api_token`. The action logs in with a token that expires after an hour. See the [documentation](https://help.repoforge.io/trusted-publishing.html).
+
+```yaml
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: production # if you set one on the trusted publisher
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # ... check out and build as above
+      - uses: RepoForge-io/repoforge-publish-action@v1
+        with:
+          package_type: python
+          hash_id: ${{ secrets.REPOFORGE_HASH_ID }}
 ```
 
 ### Conda
