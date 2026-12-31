@@ -27551,23 +27551,45 @@ var external_fs_ = __nccwpck_require__(9896);
 
 
 
+// The scope of the package in `dir`, e.g. "@acme" for "@acme/widgets"
+function readScope(dir) {
+  const manifestPath = external_path_.join(dir, 'package.json');
+  if (!(0,external_fs_.existsSync)(manifestPath)) {
+    throw new Error(`No package.json found in ${dir}. Set package_dir to the folder that contains it.`);
+  }
+  const { name } = JSON.parse((0,external_fs_.readFileSync)(manifestPath, 'utf8'));
+  const scope = /^(@[^/]+)\/.+$/.exec(name ?? '')?.[1];
+  if (!scope) {
+    throw new Error(`RepoForge npm packages need a scope, such as @my-company/${name || 'my-package'}.`);
+  }
+  return scope;
+}
+
 async function publishNpmPackage({ apiToken, hashId, packageDir }) {
   const absPath = external_path_.resolve(packageDir);
+  const scope = readScope(absPath);
   const registryUrl = `https://api.repoforge.io/npm/${hashId}/`;
   const authTokenUrl = `//api.repoforge.io/npm/${hashId}/:_authToken`;
 
   core.info(`Publishing NPM package from ${absPath}`);
   core.info(`Using registry: ${registryUrl}`);
 
-  const npmrcContent = `
-@repoforge:registry=${registryUrl}
-${authTokenUrl}=${apiToken}
-`;
-
+  // Without the scope's own line, npm would send the package to the public registry. Any settings the
+  // project already has are kept, and put back afterwards.
   const npmrcPath = external_path_.join(absPath, '.npmrc');
-  (0,external_fs_.writeFileSync)(npmrcPath, npmrcContent.trim());
+  const existing = (0,external_fs_.existsSync)(npmrcPath) ? (0,external_fs_.readFileSync)(npmrcPath, 'utf8') : null;
+  const settings = [`${scope}:registry=${registryUrl}`, `${authTokenUrl}=${apiToken}`, ''].join('\n');
+  (0,external_fs_.writeFileSync)(npmrcPath, existing ? `${existing.trimEnd()}\n${settings}` : settings, { mode: 0o600 });
 
-  await exec.exec('npm publish', [], { cwd: absPath });
+  try {
+    await exec.exec('npm publish', [], { cwd: absPath });
+  } finally {
+    if (existing === null) {
+      (0,external_fs_.rmSync)(npmrcPath);
+    } else {
+      (0,external_fs_.writeFileSync)(npmrcPath, existing);
+    }
+  }
 }
 
 ;// CONCATENATED MODULE: ./src/utils/upload.js
